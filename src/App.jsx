@@ -2,52 +2,53 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Header from './components/Header.jsx'
 import MindMap from './components/MindMap.jsx'
+import TreeList from './components/TreeList.jsx'
 import SidePanel from './components/SidePanel.jsx'
 import Welcome from './components/Welcome.jsx'
-import { loadIndex, loadSession, isValid, allNodes } from './data/loadSession.js'
+import { getItem, setItem } from './data/storage.js'
+import { loadMaps, example, isValid, allNodes, pathTo } from './data/loadSession.js'
+
+// На телефоне по умолчанию список, на компьютере — карта
+function startView() {
+  return getItem('view') || (window.innerWidth < 768 ? 'list' : 'map')
+}
 
 export default function App() {
   const { t, i18n } = useTranslation()
-  const [sessions, setSessions] = useState([])
-  const [current, setCurrent] = useState('')
-  const [data, setData] = useState(null)
+  const [maps, setMaps] = useState([])
+  const [current, setCurrent] = useState(null) // { file, data }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [openId, setOpenId] = useState(null)
+  const [view, setView] = useState(startView)
 
-  // При запуске: берём список сессий и открываем самую новую (первую)
+  // При запуске: все карты, открываем самую новую
   useEffect(() => {
-    loadIndex()
-      .then((list) => {
-        setSessions(list)
-        if (list.length > 0) pick(list[0].file)
-        else setLoading(false)
-      })
-      .catch(() => setLoading(false))
+    loadMaps().then((list) => {
+      setMaps(list)
+      if (list.length > 0) setCurrent(list[0])
+      setLoading(false)
+    })
   }, [])
 
-  function show(json) {
-    if (!isValid(json)) throw new Error('bad')
-    setData(json)
+  function show(map) {
+    if (!isValid(map.data)) {
+      setError(t('badFile'))
+      return
+    }
+    setCurrent(map)
     setOpenId(null)
     setError('')
   }
 
   function pick(file) {
-    setCurrent(file)
-    setLoading(true)
-    loadSession(file)
-      .then(show)
-      .catch(() => setError(t('badFile')))
-      .finally(() => setLoading(false))
+    const found = maps.find((m) => m.file === file)
+    if (found) show(found)
   }
 
-  // Пример для нового человека
-  function showExample() {
-    fetch(i18n.language === 'ru' ? '/example.ru.json' : '/example.en.json')
-      .then((res) => res.json())
-      .then(show)
-      .catch(() => setError(t('badFile')))
+  function changeView(v) {
+    setView(v)
+    setItem('view', v)
   }
 
   // Открыть любой JSON-файл с компьютера
@@ -56,7 +57,7 @@ export default function App() {
     if (!file) return
     file.text().then((text) => {
       try {
-        show(JSON.parse(text))
+        show({ file: 'file:' + file.name, data: JSON.parse(text) })
       } catch {
         setError(t('badFile'))
       }
@@ -64,6 +65,7 @@ export default function App() {
     e.target.value = ''
   }
 
+  const data = current ? current.data : null
   const nodes = data ? allNodes(data) : []
   const index = nodes.findIndex((n) => n.id === openId)
   const opened = index >= 0 ? nodes[index] : null
@@ -73,36 +75,30 @@ export default function App() {
     return found ? found.title : id
   }
 
-  // Путь от главной идеи до открытой коробки (для «хлебных крошек»)
-  function pathTo(id) {
-    const result = []
-    function walk(node, trail) {
-      const next = [...trail, node]
-      if (node.id === id) result.push(...next)
-      ;(node.children || []).forEach((k) => walk(k, next))
-    }
-    walk(data.root, [])
-    return result
-  }
-
   return (
-    <div className="h-screen flex flex-col">
-      <Header sessions={sessions} current={current} onPick={pick} onFile={onFile} onExample={showExample} />
+    <div className="h-dvh flex flex-col">
+      <Header
+        maps={maps}
+        current={current ? current.file : ''}
+        onPick={pick}
+        onExample={() => show(example(i18n.language))}
+        onFile={onFile}
+        view={view}
+        onView={changeView}
+      />
 
       {loading && <p className="p-6 text-muted">{t('loading')}</p>}
-      {error && <p className="p-6 text-problem">{error}</p>}
-      {!loading && !data && !error && <Welcome onExample={showExample} />}
+      {error && <p className="px-6 py-3 text-problem" role="alert">{error}</p>}
+      {!loading && !data && <Welcome onExample={() => show(example(i18n.language))} />}
 
       {data && !loading && (
         <>
-          <p className="px-4 sm:px-6 py-3 text-sm text-muted border-b border-line">
-            {data.project} · {data.date} · <span className="text-ink">{data.request}</span>
-          </p>
+          <InfoBar data={data} file={current.file} />
           <div className="flex flex-1 min-h-0">
             {opened && (
               <SidePanel
                 node={opened}
-                path={pathTo(opened.id)}
+                path={pathTo(data, opened.id)}
                 links={data.links || []}
                 findTitle={findTitle}
                 onOpen={setOpenId}
@@ -111,10 +107,32 @@ export default function App() {
                 onNext={index < nodes.length - 1 ? () => setOpenId(nodes[index + 1].id) : null}
               />
             )}
-            <MindMap data={data} nodes={nodes} selectedId={openId} onOpen={setOpenId} />
+            {view === 'map' ? (
+              <MindMap key={current.file} mapKey={current.file} data={data} nodes={nodes} selectedId={openId} onOpen={setOpenId} />
+            ) : (
+              <TreeList key={current.file} data={data} selectedId={openId} onOpen={setOpenId} />
+            )}
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+// Строка под шапкой: что за проект, просьба и сверена ли карта с кодом
+function InfoBar({ data, file }) {
+  const { t } = useTranslation()
+  const v = data.verified
+  let badge = t('notVerified')
+  if (file.startsWith('example')) badge = t('exampleBadge')
+  else if (v && v.commit) badge = t('verifiedCommit', { commit: v.commit, count: v.files })
+  else if (v) badge = t('verifiedFiles', { count: v.files })
+
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 sm:px-6 py-2.5 text-sm border-b border-line">
+      <span className="text-muted">{data.project} · {data.date}</span>
+      <span className="flex-1 min-w-48">{data.request}</span>
+      <span className={`text-xs px-2 py-0.5 rounded-full border ${v ? 'border-branch-2 text-branch-2' : 'border-line text-muted'}`}>{badge}</span>
     </div>
   )
 }

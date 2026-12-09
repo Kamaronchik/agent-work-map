@@ -1,19 +1,26 @@
-// Добавляет файл сессии в приложение.
-// Запуск: node scripts/add-session.mjs путь/к/session.json
+// Добавляет карту, которую написал агент.
+// Запуск: node scripts/add-session.mjs карта.json --project путь/к/проекту
+//   --project  папка проекта: файлы и строки из карты сверяются с ней (по умолчанию — текущая папка)
+//   --no-check не сверять файлы (если работа была не в проекте)
 import fs from 'node:fs'
 import path from 'node:path'
+import { execSync } from 'node:child_process'
 import { mapsDir } from './maps-dir.js'
+import { validate, countFiles } from './validate.js'
+import { writeHtml } from './library.js'
 
-const sessionsDir = mapsDir() // личная папка этого человека
-const indexFile = path.join(sessionsDir, 'index.json')
+const args = process.argv.slice(2)
+const source = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--project')
+const projectIndex = args.indexOf('--project')
+const projectDir = projectIndex >= 0 ? path.resolve(args[projectIndex + 1]) : process.cwd()
+const noCheck = args.includes('--no-check')
 
 function fail(message) {
   console.error('Ошибка:', message)
   process.exit(1)
 }
 
-const source = process.argv[2]
-if (!source) fail('укажи путь к JSON-файлу сессии')
+if (!source) fail('укажи путь к JSON-файлу карты')
 
 let data
 try {
@@ -21,40 +28,31 @@ try {
 } catch (e) {
   fail('файл не читается как JSON: ' + e.message)
 }
-if (!data.root) fail('нет главной идеи (root)')
 
-// Проходим по всему дереву и проверяем каждую коробку
-const ids = new Set()
-function check(node, depth) {
-  if (!node.id || !node.title || !node.what) fail('у коробки нет id, title или what: ' + JSON.stringify(node).slice(0, 100))
-  if (ids.has(node.id)) fail('повторяется id: ' + node.id)
-  if (depth > 4) fail('слишком глубоко (больше 4 уровней): ' + node.id)
-  ids.add(node.id)
-  ;(node.children || []).forEach((k) => check(k, depth + 1))
-}
-check(data.root, 0)
-// alsoFrom: в коробку сходятся ещё несколько веток
-function checkJoins(node) {
-  for (const id of node.alsoFrom || []) if (!ids.has(id)) fail('alsoFrom ведёт к несуществующей коробке: ' + id)
-  ;(node.children || []).forEach(checkJoins)
-}
-checkJoins(data.root)
-
-for (const l of data.links || []) {
-  if (!ids.has(l.from) || !ids.has(l.to)) fail('связь ведёт к несуществующей коробке: ' + l.from + ' → ' + l.to)
+const errors = validate(data, noCheck ? null : projectDir)
+if (errors.length > 0) {
+  console.error('Карта не прошла проверку:\n- ' + errors.join('\n- '))
+  process.exit(1)
 }
 
-const date = data.date || new Date().toISOString().slice(0, 10)
+// Запоминаем, с каким коммитом сверяли
+let commit = null
+try {
+  commit = execSync('git rev-parse --short HEAD', { cwd: projectDir, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+} catch {
+  commit = null // не git-проект
+}
+data.savedAt = new Date().toISOString()
+data.verified = noCheck ? null : { commit, files: countFiles(data.root) }
+
+const dir = mapsDir()
+fs.mkdirSync(dir, { recursive: true })
+const date = data.date || data.savedAt.slice(0, 10)
 const slug = String(data.project || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project'
-const time = new Date().toISOString().slice(11, 19).replace(/:/g, '')
-const fileName = `${date}-${slug}-${time}.json`
+const time = data.savedAt.slice(11, 19).replace(/:/g, '')
+const name = `${date}-${slug}-${time}`
+fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify(data, null, 2))
 
-fs.mkdirSync(sessionsDir, { recursive: true })
-fs.writeFileSync(path.join(sessionsDir, fileName), JSON.stringify(data, null, 2))
-
-let index = []
-if (fs.existsSync(indexFile)) index = JSON.parse(fs.readFileSync(indexFile, 'utf8'))
-index.unshift({ file: fileName, title: data.title || data.root.title, date })
-fs.writeFileSync(indexFile, JSON.stringify(index, null, 2))
-
-console.log('Добавлено:', path.join(sessionsDir, fileName))
+const index = writeHtml(dir)
+console.log('Карта сохранена:', path.join(dir, name + '.html'))
+console.log('Все карты:', index)

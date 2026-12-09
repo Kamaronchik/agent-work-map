@@ -1,33 +1,26 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 import { mapsDir } from './scripts/maps-dir.js'
+import { readMaps } from './scripts/library.js'
 
-// Отдаёт карты из личной папки пользователя по адресу /sessions/...
+// В режиме разработки отдаём карты из личной папки по адресу /maps.json.
+// В собранной версии карты вшиваются прямо в HTML (см. scripts/library.js).
 function personalMaps() {
   return {
     name: 'personal-maps',
     configureServer(server) {
-      server.middlewares.use('/sessions', (req, res) => {
-        const name = path.basename(decodeURIComponent(req.url.split('?')[0])) // только имя файла, без ../
-        const file = path.join(mapsDir(), name)
+      server.middlewares.use('/maps.json', (req, res) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
-        if (fs.existsSync(file)) {
-          res.end(fs.readFileSync(file))
-        } else if (name === 'index.json') {
-          res.end('[]') // карт ещё нет
-        } else {
-          res.statusCode = 404
-          res.end('{}')
-        }
+        res.end(JSON.stringify(readMaps(mapsDir())))
       })
     },
   }
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), personalMaps()],
+  plugins: [react(), tailwindcss(), viteSingleFile(), personalMaps()],
   server: { port: 5180 },
+  test: { environment: 'node' },
 })

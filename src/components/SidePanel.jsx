@@ -1,16 +1,25 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { STATUS_ICON } from '../data/status.js'
 
-// Панель слева: Claude объясняет выбранную коробку
+// Панель слева: агент объясняет выбранную коробку
 export default function SidePanel({ node, path, links, findTitle, onOpen, onClose, onPrev, onNext }) {
   const { t } = useTranslation()
+  const ref = useRef(null)
 
-  // Esc — закрыть, стрелки — листать
+  // Новая коробка — читаем с начала, фокус на панель (удобно с клавиатуры и экранного диктора)
+  useEffect(() => {
+    ref.current.scrollTop = 0
+    ref.current.focus({ preventScroll: true })
+  }, [node])
+
+  // Esc — закрыть, стрелки влево/вправо — листать
   useEffect(() => {
     function onKey(e) {
+      if (e.target.tagName === 'INPUT') return
       if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowUp' && onPrev) onPrev()
-      if (e.key === 'ArrowDown' && onNext) onNext()
+      if (e.key === 'ArrowLeft' && onPrev) onPrev()
+      if (e.key === 'ArrowRight' && onNext) onNext()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -19,40 +28,46 @@ export default function SidePanel({ node, path, links, findTitle, onOpen, onClos
   const status = node.status || 'done'
   const kids = node.children || []
   const related = links.filter((l) => l.from === node.id || l.to === node.id)
+  const parent = path.length > 1 ? path[path.length - 2].id : null
+  const joins = node.alsoFrom && node.alsoFrom.length > 0 ? [parent, ...node.alsoFrom] : []
 
   return (
-    <aside className="fixed inset-0 z-40 bg-card overflow-y-auto p-6 sm:static sm:w-[400px] sm:shrink-0 sm:border-r sm:border-line">
+    <aside
+      ref={ref}
+      tabIndex={-1}
+      aria-label={node.title}
+      className="fixed inset-0 z-40 bg-card overflow-y-auto p-6 outline-none sm:static sm:w-[420px] sm:shrink-0 sm:border-r sm:border-line"
+    >
       <div className="flex items-start justify-between gap-4">
-        <p className="text-xs text-muted">
+        <nav className="text-xs text-muted" aria-label={t('path')}>
           {path.map((p, i) => (
             <span key={p.id}>
               {i > 0 && ' › '}
-              <button onClick={() => onOpen(p.id)} className="hover:text-ink cursor-pointer">{p.title}</button>
+              <button onClick={() => onOpen(p.id)} className="hover:text-ink underline-offset-2 hover:underline cursor-pointer">{p.title}</button>
             </span>
           ))}
-        </p>
-        <button onClick={onClose} className="text-muted hover:text-ink cursor-pointer px-1" aria-label={t('close')}>✕</button>
+        </nav>
+        <button onClick={onClose} className="text-muted hover:text-ink cursor-pointer px-2 -mr-2 text-lg" aria-label={t('close')}>✕</button>
       </div>
 
-      <p className={`mt-4 text-xs uppercase tracking-wide ${status === 'problem' ? 'text-problem' : 'text-accent'}`}>
-        {t('status_' + status)}
+      <p className={`mt-4 text-sm ${status === 'problem' ? 'text-problem' : 'text-muted'}`}>
+        {STATUS_ICON[status]} {t('status_' + status)}
       </p>
       <h2 className="font-serif text-2xl mt-1">{node.title}</h2>
 
       {node.what && <Block title={t('what')}><p className="leading-relaxed whitespace-pre-line">{node.what}</p></Block>}
       {node.why && <Block title={t('why')}><p className="leading-relaxed whitespace-pre-line">{node.why}</p></Block>}
 
-      {/* Где написано: файл может быть строкой или { path, note } */}
       {node.files && node.files.length > 0 && (
         <Block title={t('files')}>
           {node.files.map((f) => {
             const file = typeof f === 'string' ? { path: f } : f
-            return <Item key={file.path} name={file.path} note={file.note} />
+            const name = file.lines ? `${file.path}:${file.lines}` : file.path
+            return <Item key={name} name={name} note={file.note} />
           })}
         </Block>
       )}
 
-      {/* Хуки и методы: { name, note } */}
       {node.uses && node.uses.length > 0 && (
         <Block title={t('uses')}>
           {node.uses.map((u) => (
@@ -68,19 +83,15 @@ export default function SidePanel({ node, path, links, findTitle, onOpen, onClos
         </Block>
       )}
 
-      {node.alsoFrom && node.alsoFrom.length > 0 && (
+      {joins.length > 0 && (
         <Block title={t('joins')}>
-          {[path[path.length - 2]?.id, ...node.alsoFrom].filter(Boolean).map((id) => (
-            <LinkButton key={id} onClick={() => onOpen(id)}>{findTitle(id)}</LinkButton>
-          ))}
+          {joins.map((id) => <LinkButton key={id} onClick={() => onOpen(id)}>{findTitle(id)}</LinkButton>)}
         </Block>
       )}
 
       {kids.length > 0 && (
         <Block title={t('branches')}>
-          {kids.map((k) => (
-            <LinkButton key={k.id} onClick={() => onOpen(k.id)}>{k.title}</LinkButton>
-          ))}
+          {kids.map((k) => <LinkButton key={k.id} onClick={() => onOpen(k.id)}>{k.title}</LinkButton>)}
         </Block>
       )}
 
@@ -97,16 +108,17 @@ export default function SidePanel({ node, path, links, findTitle, onOpen, onClos
         <NavButton disabled={!onPrev} onClick={onPrev}>← {t('prev')}</NavButton>
         <NavButton disabled={!onNext} onClick={onNext}>{t('next')} →</NavButton>
       </div>
+      <p className="mt-3 text-xs text-muted hidden sm:block">{t('keysHint')}</p>
     </aside>
   )
 }
 
 function Block({ title, children }) {
   return (
-    <div className="mt-5">
-      <p className="text-sm font-medium text-muted mb-1">{title}</p>
+    <section className="mt-5">
+      <h3 className="text-sm font-medium text-muted mb-1">{title}</h3>
       {children}
-    </div>
+    </section>
   )
 }
 
@@ -122,7 +134,7 @@ function Item({ name, note }) {
 
 function LinkButton({ onClick, children }) {
   return (
-    <button onClick={onClick} className="block text-left mt-1 text-accent underline cursor-pointer">{children}</button>
+    <button onClick={onClick} className="block text-left mt-1 py-0.5 text-accent underline underline-offset-2 cursor-pointer">{children}</button>
   )
 }
 
@@ -131,7 +143,7 @@ function NavButton({ disabled, onClick, children }) {
     <button
       disabled={disabled}
       onClick={onClick}
-      className="px-4 py-2 border border-line rounded-card cursor-pointer disabled:opacity-40 disabled:cursor-default hover:border-accent"
+      className="px-4 py-2 border border-line rounded-card cursor-pointer disabled:opacity-40 disabled:cursor-default hover:border-ink"
     >
       {children}
     </button>

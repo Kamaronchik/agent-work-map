@@ -4,7 +4,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 import { mapsDir } from './maps-dir.js'
+import { writeHtml } from './library.js'
 
 const appDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..').split(path.sep).join('/')
 const rules = appDir + '/EXPLAIN.md'
@@ -12,6 +14,12 @@ const rules = appDir + '/EXPLAIN.md'
 // 1. Личная папка для карт
 fs.mkdirSync(mapsDir(), { recursive: true })
 console.log('Карты будут храниться здесь:', mapsDir())
+
+// Собираем просмотрщик и файл со всеми картами
+console.log('Собираю просмотрщик...')
+spawnSync('npm', ['run', 'build'], { cwd: appDir, stdio: 'ignore', shell: true })
+const index = writeHtml(mapsDir())
+console.log('Все твои карты:', index)
 
 // 2. Claude Code: создаём скилл, он сам срабатывает на «покажи, что ты сделал»
 const claudeDir = path.join(os.homedir(), '.claude')
@@ -35,4 +43,4 @@ If that file does not exist, the app was moved: tell the user to run \`npm run s
 // 3. Другие агенты (Codex, Cursor и т.д.): строка для их файла правил
 console.log('\nДля других агентов добавь эту строку в AGENTS.md / .cursorrules / CLAUDE.md:\n')
 console.log(`When I ask to show or explain what you did, follow the rules in ${rules}`)
-console.log('\nГотово. Запусти: npm run dev  →  http://localhost:5180')
+console.log('\nГотово. Открой файл со всеми картами двойным кликом:', index)

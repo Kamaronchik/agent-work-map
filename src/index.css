@@ -4,23 +4,43 @@
   --color-paper: #f7f3ec;
   --color-card: #fffdf9;
   --color-ink: #2f2a25;
-  --color-muted: #7d7268;
+  --color-muted: #6f655c;
   --color-line: #ddd3c6;
-  --color-accent: #b5562f;
+  --color-accent: #a84f2a;
   --color-accent-soft: #f4e4d9;
   --color-problem: #a23b2c;
 
   /* Цвета веток: спокойные, природные */
   --color-branch-0: #2f2a25;
   --color-branch-1: #b5562f; /* глина */
-  --color-branch-2: #5f8466; /* шалфей */
-  --color-branch-3: #b8862b; /* охра */
-  --color-branch-4: #55769a; /* речной синий */
+  --color-branch-2: #4f7a57; /* шалфей */
+  --color-branch-3: #a87a22; /* охра */
+  --color-branch-4: #4d6f93; /* речной синий */
   --color-branch-5: #85597a; /* слива */
 
   --font-serif: Georgia, "Times New Roman", serif;
   --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
   --radius-card: 14px;
+}
+
+/* Тёмная тема — включается сама, если она стоит в системе */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #1d1a17;
+    --color-card: #282420;
+    --color-ink: #ede6dc;
+    --color-muted: #b0a597;
+    --color-line: #443d36;
+    --color-accent: #e08a62;
+    --color-accent-soft: #3d2c22;
+    --color-problem: #ec8576;
+    --color-branch-0: #ede6dc;
+    --color-branch-1: #e08a62;
+    --color-branch-2: #8fbf94;
+    --color-branch-3: #d9ae5c;
+    --color-branch-4: #8fb0d4;
+    --color-branch-5: #c597b8;
+  }
 }
 
 body {
@@ -29,3 +49,10 @@ body {
   font-family: var(--font-sans);
   overflow-wrap: anywhere;
 }
+
+/* Видимая рамка у элемента в фокусе — для тех, кто ходит клавишей Tab */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
