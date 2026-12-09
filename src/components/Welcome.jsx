@@ -1,0 +1,25 @@
+import { useTranslation } from 'react-i18next'
+
+// Экран для нового человека: карт ещё нет
+export default function Welcome({ onExample }) {
+  const { t } = useTranslation()
+  const steps = [t('step1'), t('step2'), t('step3')]
+
+  return (
+    <main className="max-w-xl mx-auto px-6 py-16">
+      <h1 className="font-serif text-3xl">{t('welcomeTitle')}</h1>
+      <p className="mt-3 text-muted leading-relaxed">{t('welcomeText')}</p>
+      <ol className="mt-8 flex flex-col gap-4">
+        {steps.map((s, i) => (
+          <li key={i} className="flex gap-3">
+            <span className="size-7 shrink-0 rounded-full bg-accent-soft text-accent text-sm flex items-center justify-center">{i + 1}</span>
+            <span className="leading-relaxed pt-0.5">{s}</span>
+          </li>
+        ))}
+      </ol>
+      <button onClick={onExample} className="mt-10 px-4 py-2 border border-accent text-accent rounded-card cursor-pointer hover:bg-accent-soft">
+        {t('showExample')}
+      </button>
+    </main>
+  )
+}

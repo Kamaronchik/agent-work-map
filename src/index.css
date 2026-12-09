@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #faf7f2;
+  --color-card: #ffffff;
+  --color-ink: #2b2622;
+  --color-muted: #7a6f66;
+  --color-line: #d9cfc3;
+  --color-accent: #b5562f;
+  --color-accent-soft: #f6e7df;
+  --color-problem: #9f3a2c;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --radius-card: 10px;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  overflow-wrap: anywhere;
+}
