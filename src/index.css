@@ -1,17 +1,26 @@
 @import "tailwindcss";
 
-@theme {
-  --color-paper: #faf7f2;
-  --color-card: #ffffff;
-  --color-ink: #2b2622;
-  --color-muted: #7a6f66;
-  --color-line: #d9cfc3;
+@theme static {
+  --color-paper: #f7f3ec;
+  --color-card: #fffdf9;
+  --color-ink: #2f2a25;
+  --color-muted: #7d7268;
+  --color-line: #ddd3c6;
   --color-accent: #b5562f;
-  --color-accent-soft: #f6e7df;
-  --color-problem: #9f3a2c;
+  --color-accent-soft: #f4e4d9;
+  --color-problem: #a23b2c;
+
+  /* Цвета веток: спокойные, природные */
+  --color-branch-0: #2f2a25;
+  --color-branch-1: #b5562f; /* глина */
+  --color-branch-2: #5f8466; /* шалфей */
+  --color-branch-3: #b8862b; /* охра */
+  --color-branch-4: #55769a; /* речной синий */
+  --color-branch-5: #85597a; /* слива */
+
   --font-serif: Georgia, "Times New Roman", serif;
   --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
-  --radius-card: 10px;
+  --radius-card: 14px;
 }
 
 body {

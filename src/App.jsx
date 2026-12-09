@@ -7,7 +7,7 @@ import Welcome from './components/Welcome.jsx'
 import { loadIndex, loadSession, isValid, allNodes } from './data/loadSession.js'
 
 export default function App() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [sessions, setSessions] = useState([])
   const [current, setCurrent] = useState('')
   const [data, setData] = useState(null)
@@ -44,7 +44,7 @@ export default function App() {
 
   // Пример для нового человека
   function showExample() {
-    fetch('/example.json')
+    fetch(i18n.language === 'ru' ? '/example.ru.json' : '/example.en.json')
       .then((res) => res.json())
       .then(show)
       .catch(() => setError(t('badFile')))
@@ -87,7 +87,7 @@ export default function App() {
 
   return (
     <div className="h-screen flex flex-col">
-      <Header sessions={sessions} current={current} onPick={pick} onFile={onFile} />
+      <Header sessions={sessions} current={current} onPick={pick} onFile={onFile} onExample={showExample} />
 
       {loading && <p className="p-6 text-muted">{t('loading')}</p>}
       {error && <p className="p-6 text-problem">{error}</p>}

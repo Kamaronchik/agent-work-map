@@ -1,0 +1,286 @@
+{
+  "project": "restaurant (example)",
+  "title": "Restaurant with three roles",
+  "date": "2026-12-09",
+  "request": "Build a restaurant app with roles: admin, waiter and cook.",
+  "root": {
+    "id": "root",
+    "title": "Restaurant app",
+    "short": "One app, three roles",
+    "what": "An app for a restaurant. The admin runs the menu and staff, the waiter takes orders at the tables, the cook sees them in the kitchen. All three work with the same orders, but each sees only their part.",
+    "why": "So an order goes from the table to the kitchen without paper and shouting.",
+    "status": "done",
+    "children": [
+      {
+        "id": "ui",
+        "title": "UI",
+        "short": "Screens and design",
+        "what": "Built the screens every role uses: login, a shared layout, the order card. Everything is big and clear, because people use it in a hurry.",
+        "why": "In a busy restaurant nobody has time to look for a small button.",
+        "status": "done",
+        "children": [
+          {
+            "id": "ui1",
+            "title": "Login by role",
+            "short": "Pick who you are",
+            "what": "First screen: three big buttons — Admin, Waiter, Cook — and a 4-digit PIN. After login the app opens the screen of that role.",
+            "why": "One device can be used by different people during a shift.",
+            "files": [
+              {
+                "path": "src/pages/LoginPage.jsx",
+                "note": "role buttons and PIN"
+              }
+            ],
+            "uses": [
+              {
+                "name": "useState",
+                "note": "the PIN being typed"
+              },
+              {
+                "name": "useNavigate",
+                "note": "go to the role page after login"
+              }
+            ],
+            "status": "done"
+          },
+          {
+            "id": "ui2",
+            "title": "Shared layout",
+            "short": "Header + page",
+            "what": "One frame for all pages: a header with the role name, language switch and logout. The role page sits under it.",
+            "why": "The header is written once, not three times.",
+            "files": [
+              {
+                "path": "src/components/Layout.jsx"
+              }
+            ],
+            "uses": [
+              {
+                "name": "Outlet",
+                "note": "place where react-router puts the page"
+              }
+            ],
+            "status": "done"
+          },
+          {
+            "id": "ui3",
+            "title": "Order card",
+            "short": "One component, three looks",
+            "what": "The order card is one component. The waiter sees the table and dishes, the cook sees dishes and a Ready button, the admin also sees the price.",
+            "why": "Fix the card once — it's fixed for everyone.",
+            "files": [
+              {
+                "path": "src/components/OrderCard.jsx"
+              }
+            ],
+            "status": "done"
+          },
+          {
+            "id": "ui4",
+            "title": "Calm design",
+            "short": "Status by color",
+            "what": "Warm background, large text. The left stripe of a card shows the status: new, cooking, ready.",
+            "why": "The status is visible from a distance, without reading.",
+            "status": "done"
+          }
+        ]
+      },
+      {
+        "id": "data",
+        "title": "Data",
+        "short": "Menu and orders",
+        "what": "The menu lives in one file, the orders in one store. Pages only read them.",
+        "why": "When data has one home, it doesn't get out of sync.",
+        "status": "done",
+        "children": [
+          {
+            "id": "d1",
+            "title": "Menu",
+            "short": "Dishes in one file",
+            "what": "A list of dishes: name, price, category, photo.",
+            "why": "The admin changes a price in one place.",
+            "files": [
+              {
+                "path": "src/data/menu.js"
+              }
+            ],
+            "status": "done"
+          },
+          {
+            "id": "d2",
+            "title": "Orders store",
+            "short": "Saved on reload",
+            "what": "All orders are in one store. It is saved in the browser, so nothing is lost on reload.",
+            "why": "A reloaded page must not delete a table's order.",
+            "files": [
+              {
+                "path": "src/store/useOrderStore.js"
+              }
+            ],
+            "uses": [
+              {
+                "name": "create (zustand)",
+                "note": "makes the store"
+              },
+              {
+                "name": "persist",
+                "note": "saves it to localStorage"
+              }
+            ],
+            "status": "done"
+          }
+        ]
+      },
+      {
+        "id": "roles",
+        "title": "Roles",
+        "short": "Admin, waiter, cook",
+        "what": "Split the app into three roles. Each has its own page and its own rights, but they share the same data underneath.",
+        "why": "Everyone sees only what they need for their job.",
+        "status": "done",
+        "children": [
+          {
+            "id": "r1",
+            "title": "Admin",
+            "short": "Menu, staff, reports",
+            "what": "Edits dishes and prices, adds staff and sees all orders of the day with the total sum.",
+            "why": "Someone has to own the menu and see the money.",
+            "files": [
+              {
+                "path": "src/pages/AdminPage.jsx"
+              }
+            ],
+            "status": "done"
+          },
+          {
+            "id": "r2",
+            "title": "Waiter",
+            "short": "Tables and orders",
+            "what": "Picks a table, adds dishes, writes a note (\"no onion\") and sends the order to the kitchen. Then sees when it is ready to serve.",
+            "why": "The order reaches the kitchen right away.",
+            "files": [
+              {
+                "path": "src/pages/WaiterPage.jsx"
+              }
+            ],
+            "status": "done",
+            "children": [
+              {
+                "id": "code",
+                "title": "Role code",
+                "short": "Where it's written, hooks, methods",
+                "alsoFrom": [
+                  "r1",
+                  "r3"
+                ],
+                "what": "All three roles stand on the same code. Their pages only show it in a different way. Here is where it lives and what it uses.",
+                "why": "Shared code means one fix works for all roles.",
+                "files": [
+                  {
+                    "path": "src/store/useOrderStore.js",
+                    "note": "orders and actions: add, change status"
+                  },
+                  {
+                    "path": "src/store/useAuthStore.js",
+                    "note": "who is logged in and their role"
+                  },
+                  {
+                    "path": "src/components/RoleRoute.jsx",
+                    "note": "doesn't let a waiter open the admin page"
+                  }
+                ],
+                "uses": [
+                  {
+                    "name": "useOrderStore",
+                    "note": "any page reads orders and calls actions"
+                  },
+                  {
+                    "name": "persist",
+                    "note": "keeps orders after reload"
+                  },
+                  {
+                    "name": "useState",
+                    "note": "the table and dishes before sending"
+                  },
+                  {
+                    "name": "useNavigate",
+                    "note": "go to the right page after login"
+                  },
+                  {
+                    "name": "<Navigate />",
+                    "note": "sends a wrong role back to login"
+                  },
+                  {
+                    "name": "filter / map",
+                    "note": "each role picks its orders: the cook only new and cooking"
+                  }
+                ],
+                "code": "setStatus: (id, status) =>\n  set((state) => ({\n    orders: state.orders.map((o) =>\n      o.id === id ? { ...o, status } : o\n    ),\n  })),",
+                "codeNote": "One action changes the status of an order. The waiter, the cook and the admin all call it.",
+                "status": "done",
+                "children": [
+                  {
+                    "id": "theory",
+                    "title": "Code theory",
+                    "short": "Why it's built this way",
+                    "what": "1. One source of truth. Orders live in one place, the roles are just different windows into it. When the cook presses Ready, the waiter sees it at once, because both read the same store.\n\n2. Status is a path. Every order goes new → cooking → ready → served. Each role can only move it one step, so an order can't jump or get lost.\n\n3. Rights at the door. RoleRoute checks the role before the page opens. Rights are checked in one place, not on every button.\n\n4. Copy, don't change. The code doesn't edit the old order — it makes a new copy with the new status. React sees a new object and redraws only that card.",
+                    "why": "This base lets you add new roles later (cashier, manager) without rewriting the app.",
+                    "code": "const next = { new: 'cooking', cooking: 'ready', ready: 'served' }",
+                    "codeNote": "The whole life of an order in one line.",
+                    "status": "done"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "r3",
+            "title": "Cook",
+            "short": "Kitchen queue",
+            "what": "Sees a queue of orders from old to new, presses Cooking, then Ready. Finished orders leave the screen.",
+            "why": "The kitchen sees only what to cook now.",
+            "files": [
+              {
+                "path": "src/pages/CookPage.jsx"
+              }
+            ],
+            "status": "done"
+          }
+        ]
+      },
+      {
+        "id": "check",
+        "title": "Checks",
+        "short": "The real scenario",
+        "what": "Went through a real shift: login, order, kitchen, reload.",
+        "why": "\"Done\" only after it works for real.",
+        "status": "done",
+        "children": [
+          {
+            "id": "c1",
+            "title": "Table to kitchen",
+            "short": "Order arrives",
+            "what": "Logged in as waiter and sent an order. In another tab logged in as cook — the order was there. Pressed Ready — the waiter saw it.",
+            "why": "This is the main path of the app.",
+            "status": "done"
+          },
+          {
+            "id": "c2",
+            "title": "Waiter in admin",
+            "short": "Opened by hand",
+            "what": "Typing /admin in the address bar opened the admin page for a waiter. Added RoleRoute — now it sends the waiter back.",
+            "why": "A waiter must not change prices.",
+            "status": "problem"
+          }
+        ]
+      }
+    ]
+  },
+  "links": [
+    {
+      "from": "c2",
+      "to": "code",
+      "label": "fixed with RoleRoute"
+    }
+  ]
+}

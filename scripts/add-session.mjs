@@ -28,11 +28,18 @@ const ids = new Set()
 function check(node, depth) {
   if (!node.id || !node.title || !node.what) fail('у коробки нет id, title или what: ' + JSON.stringify(node).slice(0, 100))
   if (ids.has(node.id)) fail('повторяется id: ' + node.id)
-  if (depth > 3) fail('слишком глубоко (больше 3 уровней): ' + node.id)
+  if (depth > 4) fail('слишком глубоко (больше 4 уровней): ' + node.id)
   ids.add(node.id)
   ;(node.children || []).forEach((k) => check(k, depth + 1))
 }
 check(data.root, 0)
+// alsoFrom: в коробку сходятся ещё несколько веток
+function checkJoins(node) {
+  for (const id of node.alsoFrom || []) if (!ids.has(id)) fail('alsoFrom ведёт к несуществующей коробке: ' + id)
+  ;(node.children || []).forEach(checkJoins)
+}
+checkJoins(data.root)
+
 for (const l of data.links || []) {
   if (!ids.has(l.from) || !ids.has(l.to)) fail('связь ведёт к несуществующей коробке: ' + l.from + ' → ' + l.to)
 }

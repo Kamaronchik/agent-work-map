@@ -1,42 +1,80 @@
-// Стрелки от родителя к ветке и пунктирные связи
+// Гибкие линии со стрелками.
+// Линия сама выбирает, из какой стороны коробки выйти и в какую войти:
+// если коробка сбоку — слева/справа, если сверху или снизу — сверху/снизу.
+// Поэтому после перетаскивания коробок линии остаются аккуратными.
 
-export default function MapLines({ layout, links }) {
-  const { boxes, edges, width, height } = layout
+const COLORS = [0, 1, 2, 3, 4, 5]
 
-  const arrows = edges.map((e) => {
-    const p = boxes[e.from]
-    const c = boxes[e.to]
-    const x1 = p.x + (e.side * p.w) / 2
-    const x2 = c.x - (e.side * c.w) / 2 - e.side * 4 // чуть не доходим — место для наконечника
-    const mid = (x1 + x2) / 2
-    const d = `M ${x1} ${p.y} C ${mid} ${p.y}, ${mid} ${c.y}, ${x2} ${c.y}`
-    return <path key={e.from + e.to} d={d} fill="none" stroke="var(--color-ink)" strokeWidth="1.5" markerEnd="url(#arrow)" />
-  })
+// Толщина линии: ближе к центру — толще, как ветки дерева
+function width(depth) {
+  if (depth <= 1) return 2.6
+  if (depth === 2) return 2
+  return 1.6
+}
 
-  const dashed = (links || []).map((l, i) => {
-    const a = boxes[l.from]
-    const b = boxes[l.to]
-    if (!a || !b) return null
-    const down = b.y > a.y
-    const y1 = a.y + (down ? a.h / 2 : -a.h / 2)
-    const y2 = b.y + (down ? -b.h / 2 : b.h / 2)
-    const d = `M ${a.x} ${y1} C ${a.x} ${(y1 + y2) / 2}, ${b.x} ${(y1 + y2) / 2}, ${b.x} ${y2}`
-    return (
-      <path key={'l' + i} d={d} fill="none" stroke="var(--color-accent)" strokeWidth="1.5" strokeDasharray="5 5">
-        <title>{l.label}</title>
-      </path>
-    )
-  })
+// Кривая от коробки a к коробке b
+function curve(a, b) {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const sideways = Math.abs(dx) > Math.abs(dy) * 0.8 || Math.abs(dx) > (a.w + b.w) / 2 + 30
 
+  if (sideways) {
+    const s = Math.sign(dx) || 1
+    const x1 = a.x + (s * a.w) / 2
+    const x2 = b.x - (s * b.w) / 2
+    const k = Math.max(40, Math.abs(x2 - x1) * 0.5) // насколько плавно гнётся
+    return `M ${x1} ${a.y} C ${x1 + s * k} ${a.y}, ${x2 - s * k} ${b.y}, ${x2} ${b.y}`
+  }
+
+  const s = Math.sign(dy) || 1
+  const y1 = a.y + (s * a.h) / 2
+  const y2 = b.y - (s * b.h) / 2
+  const k = Math.max(30, Math.abs(y2 - y1) * 0.5)
+  return `M ${a.x} ${y1} C ${a.x} ${y1 + s * k}, ${b.x} ${y2 - s * k}, ${b.x} ${y2}`
+}
+
+export default function MapLines({ boxes, edges, links, width: w, height: h }) {
   return (
-    <svg className="absolute inset-0 pointer-events-none" width={width} height={height}>
+    <svg className="absolute inset-0 pointer-events-none" width={w} height={h}>
       <defs>
-        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
-          <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="var(--color-ink)" strokeWidth="1.5" />
+        {/* Наконечник стрелки — свой для каждого цвета ветки */}
+        {COLORS.map((c) => (
+          <marker key={c} id={'arrow' + c} viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+            <path d="M 1 1.5 L 11 6 L 1 10.5 Z" fill={`var(--color-branch-${c})`} />
+          </marker>
+        ))}
+        <marker id="arrowLink" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M 1 1.5 L 11 6 L 1 10.5 Z" fill="var(--color-muted)" />
         </marker>
       </defs>
-      {arrows}
-      {dashed}
+
+      {edges.map((e) => {
+        const a = boxes[e.from]
+        const b = boxes[e.to]
+        if (!a || !b) return null
+        return (
+          <path
+            key={e.from + '>' + e.to}
+            d={curve(a, b)}
+            fill="none"
+            stroke={`var(--color-branch-${e.color})`}
+            strokeWidth={width(e.depth)}
+            strokeLinecap="round"
+            markerEnd={`url(#arrow${e.color})`}
+          />
+        )
+      })}
+
+      {(links || []).map((l, i) => {
+        const a = boxes[l.from]
+        const b = boxes[l.to]
+        if (!a || !b) return null
+        return (
+          <path key={'l' + i} d={curve(a, b)} fill="none" stroke="var(--color-muted)" strokeWidth="1.4" strokeDasharray="4 6" strokeLinecap="round" markerEnd="url(#arrowLink)">
+            <title>{l.label}</title>
+          </path>
+        )
+      })}
     </svg>
   )
 }

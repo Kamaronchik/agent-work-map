@@ -18,15 +18,26 @@ session or in the last work on the project. Not for normal answers.
 ## 2. Build the tree
 - `root` = the main idea: what was done, in 3-7 words. Its `what` is the result in 1-2 sentences.
 - `root.children` = 2-6 main parts of the work (for example: studied the project, built X, translated, checked, fixed).
-- Their `children` = concrete actions. Max 3 levels below the root. Max 5 children per box.
+- Their `children` = concrete actions. Max 4 levels below the root. Max 5 children per box.
+- Several boxes lead into one (for example three roles share one piece of code): put the shared box as a child of the
+  MIDDLE box and list the others in `alsoFrom`. The map draws an arrow from each of them into the shared box.
 - `links` (optional) = a dashed line between two boxes in DIFFERENT branches when one caused or depends on the other. Not between a box and its own child (the arrow already shows that).
+
+### Pattern for explaining code
+When the work has real code worth understanding, end the branch like this:
+1. the parts (for example roles, pages, features) →
+2. one **code box**: `files` = where it is written (with a note for each file), `uses` = hooks and methods used
+   (with what each one does here), `code` = the key lines →
+3. one **theory box** at the end: the idea behind the code in 2-5 numbered points, in plain words.
+
+See `public/example.en.json` (restaurant: admin, waiter, cook → role code → code theory).
 
 ## 3. How to write
 - Write in the user's language. Explain like out loud to a friend: short sentences, no jargon.
   If a term is unavoidable, explain it in a few words.
 - `title`: 2-5 words. `short`: one line. `what`: 1-4 sentences. `why`: 1-2 sentences.
-- No code by default. Add `code` only when the code itself is the point (a key line, a fix), max 5 lines,
-  with `codeNote` saying what it means. Never paste whole files.
+- No code by default. Add `code` only when the code itself is the point (a key line, a fix), max 5 lines
+  (max 10 in a code or theory box), with `codeNote` saying what it means. Never paste whole files.
 - `status`: `done`, `problem` (something broke or was fixed) or `skipped`. Be honest.
 - Every `id` is unique: `root`, then `a1`, `a2`, `a11`, `a12`...
 
@@ -51,10 +62,12 @@ session or in the last work on the project. Not for normal answers.
         "short": "one line",
         "what": "what I did",
         "why": "why",
-        "files": ["src/file.js"],
+        "files": [{ "path": "src/file.js", "note": "what is in it" }],
+        "uses": [{ "name": "useState", "note": "what it does here" }],
         "code": "optional, max 5 lines",
         "codeNote": "optional",
         "status": "done",
+        "alsoFrom": ["optional: ids of other boxes that also lead here"],
         "children": []
       }
     ]

@@ -42,20 +42,37 @@ export default function SidePanel({ node, path, links, findTitle, onOpen, onClos
       {node.what && <Block title={t('what')}><p className="leading-relaxed whitespace-pre-line">{node.what}</p></Block>}
       {node.why && <Block title={t('why')}><p className="leading-relaxed whitespace-pre-line">{node.why}</p></Block>}
 
+      {/* Где написано: файл может быть строкой или { path, note } */}
+      {node.files && node.files.length > 0 && (
+        <Block title={t('files')}>
+          {node.files.map((f) => {
+            const file = typeof f === 'string' ? { path: f } : f
+            return <Item key={file.path} name={file.path} note={file.note} />
+          })}
+        </Block>
+      )}
+
+      {/* Хуки и методы: { name, note } */}
+      {node.uses && node.uses.length > 0 && (
+        <Block title={t('uses')}>
+          {node.uses.map((u) => (
+            <Item key={u.name} name={u.name} note={u.note} />
+          ))}
+        </Block>
+      )}
+
       {node.code && (
         <Block title={t('code')}>
-          <pre className="bg-paper border border-line rounded-card p-3 text-sm whitespace-pre-wrap"><code>{node.code}</code></pre>
+          <pre className="bg-paper border border-line rounded-card p-3 text-sm overflow-x-auto"><code>{node.code}</code></pre>
           {node.codeNote && <p className="mt-2 text-sm text-muted">{node.codeNote}</p>}
         </Block>
       )}
 
-      {node.files && node.files.length > 0 && (
-        <Block title={t('files')}>
-          <div className="flex flex-wrap gap-2">
-            {node.files.map((f) => (
-              <span key={f} className="text-sm bg-paper border border-line rounded px-2 py-0.5">{f}</span>
-            ))}
-          </div>
+      {node.alsoFrom && node.alsoFrom.length > 0 && (
+        <Block title={t('joins')}>
+          {[path[path.length - 2]?.id, ...node.alsoFrom].filter(Boolean).map((id) => (
+            <LinkButton key={id} onClick={() => onOpen(id)}>{findTitle(id)}</LinkButton>
+          ))}
         </Block>
       )}
 
@@ -89,6 +106,16 @@ function Block({ title, children }) {
     <div className="mt-5">
       <p className="text-sm font-medium text-muted mb-1">{title}</p>
       {children}
+    </div>
+  )
+}
+
+// Строка «название — пояснение» (для файлов и хуков)
+function Item({ name, note }) {
+  return (
+    <div className="mt-1.5">
+      <code className="text-sm bg-paper border border-line rounded px-1.5 py-0.5">{name}</code>
+      {note && <span className="text-sm text-muted"> — {note}</span>}
     </div>
   )
 }

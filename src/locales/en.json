@@ -6,8 +6,8 @@
   "badFile": "Could not read the file. It must be explain JSON.",
   "what": "What I did",
   "why": "Why",
-  "files": "Files",
-  "code": "Code that matters",
+  "files": "Where it is written",
+  "code": "Code",
   "relatedTo": "Linked to",
   "prev": "Back",
   "next": "Next",
@@ -22,5 +22,8 @@
   "step2": "Work with your agent in any project.",
   "step3": "Ask it: \"show me what you did\". The map appears here.",
   "showExample": "Show an example",
-  "example": "Example"
+  "example": "Example",
+  "uses": "Hooks and methods",
+  "joins": "Joins from",
+  "resetLayout": "Reset layout"
 }

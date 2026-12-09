@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 // Шапка: выбор сессии, открыть файл, язык
-export default function Header({ sessions, current, onPick, onFile }) {
+export default function Header({ sessions, current, onPick, onFile, onExample }) {
   const { t, i18n } = useTranslation()
 
   function switchLang() {
@@ -26,6 +26,9 @@ export default function Header({ sessions, current, onPick, onFile }) {
             ))}
           </select>
         )}
+        <button onClick={onExample} className="border border-line rounded-card px-3 py-1.5 cursor-pointer hover:border-accent">
+          {t('example')}
+        </button>
         <label className="border border-line rounded-card px-3 py-1.5 cursor-pointer hover:border-accent">
           {t('openFile')}
           <input type="file" accept=".json" className="hidden" onChange={onFile} />
