@@ -2,19 +2,19 @@ import { useTranslation } from 'react-i18next'
 import { STATUS_ICON } from '../data/status.js'
 
 // Одна коробка на карте. Нажать — открыть объяснение.
-// Потянуть мышкой — линии пойдут за ней (на сенсорном экране коробки не тянутся, чтобы карту было легко листать).
-export default function MapNode({ node, box, isRoot, selected, canDrag, onPress, onOpen }) {
+// Потянуть мышкой — линии пойдут за ней. Пальцем коробку не тянем: палец двигает карту.
+export default function MapNode({ node, box, isRoot, selected, onPress, onOpen }) {
   const { t } = useTranslation()
   const status = node.status || 'done'
   const color = `var(--color-branch-${box.color})`
 
   return (
     <button
-      onPointerDown={(e) => canDrag && onPress(node.id, e)}
-      onClick={(e) => (!canDrag || e.detail === 0) && onOpen(node.id)}
+      onPointerDown={(e) => e.pointerType === 'mouse' && onPress(node.id, e)}
+      onClick={(e) => (e.detail === 0 || e.pointerType === 'touch' || e.pointerType === 'pen') && onOpen(node.id)} // мышь открывает в onPress
       aria-label={`${node.title}. ${t('status_' + status)}`}
       title={node.title}
-      className={`absolute rounded-card text-left px-3 py-2.5 ${canDrag ? 'cursor-grab select-none' : 'cursor-pointer'} ${isRoot ? 'bg-accent-soft text-center' : 'bg-card'}`}
+      className={`absolute rounded-card text-left px-3 py-2.5 cursor-pointer select-none ${isRoot ? 'bg-accent-soft text-center' : 'bg-card'}`}
       style={{
         left: box.x - box.w / 2,
         top: box.y - box.h / 2,
@@ -22,7 +22,6 @@ export default function MapNode({ node, box, isRoot, selected, canDrag, onPress,
         height: box.h,
         border: `${selected ? 2 : 1}px solid var(--color-${selected ? 'ink' : 'line'})`,
         borderLeft: isRoot ? undefined : `5px solid ${color}`,
-        touchAction: canDrag ? 'none' : 'auto',
       }}
     >
       <span className={`block line-clamp-3 ${isRoot ? 'font-serif text-xl leading-[26px]' : 'font-medium text-[15px] leading-5'}`}>

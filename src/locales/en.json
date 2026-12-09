@@ -42,7 +42,8 @@
   "zoomIn": "Zoom in",
   "zoomOut": "Zoom out",
   "fit": "Fit all",
-  "mapHint": "Drag boxes with the mouse · Ctrl + wheel to zoom",
+  "mapHint": "Drag the background to move · Ctrl + wheel or two fingers to zoom · boxes can be dragged with a mouse",
   "path": "Path",
-  "keysHint": "← → to browse · Esc to close"
+  "keysHint": "← → to browse · Esc to close",
+  "mapArea": "Map. Arrows to move, + and − to zoom"
 }
