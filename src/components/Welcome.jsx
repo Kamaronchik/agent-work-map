@@ -18,9 +18,14 @@ export default function Welcome({ onExample }) {
             </li>
           ))}
         </ol>
-        <button onClick={onExample} className="mt-10 px-4 py-2 border border-accent text-accent rounded-card cursor-pointer hover:bg-accent-soft">
-          {t('showExample')}
-        </button>
+        <div className="mt-10 flex flex-wrap gap-3">
+          <button onClick={onExample} className="px-4 py-2 border border-accent text-accent rounded-card cursor-pointer hover:bg-accent-soft">
+            {t('showExample')}
+          </button>
+          <a href="https://github.com/Kamaronchik/agent-work-map" className="px-4 py-2 border border-line rounded-card hover:border-ink">
+            {t('getApp')}
+          </a>
+        </div>
       </div>
     </main>
   )
